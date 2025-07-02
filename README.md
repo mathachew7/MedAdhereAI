@@ -6,6 +6,12 @@
 MedAdhereAI is a research-grade machine learning pipeline built to **predict the risk of medication non-adherence** among patients with chronic conditions like **diabetes** and **hypertension**. Using real-world claims and refill data from a developing nation's healthcare system, the project aims to deliver interpretable, deployable, and publishable adherence prediction models.
 
 ---
+> 📄 **Preprint Published on medRxiv**  
+> 🆕 Citation:  
+> **Subash Yadav, Saijal Rajbhandari.** *MedAdhereAI: An Interpretable Machine Learning Pipeline for Predicting Medication Non-Adherence in Chronic Disease Patients Using Real-World Refill Data.* medRxiv 2025.07.01.25330675; doi: [10.1101/2025.07.01.25330675](https://doi.org/10.1101/2025.07.01.25330675)  
+> 🔗 [Read the Preprint](https://medrxiv.org/cgi/content/short/2025.07.01.25330675v1)  
+
+---
 
 ## 📌 Key Objectives
 
