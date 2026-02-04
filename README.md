@@ -1,158 +1,233 @@
-# 🧠 MedAdhereAI: Predicting Medication Adherence Risk Using Real-World Data
+# 🧠 MedAdhereAI+: Survival-Aware Medication Adherence Risk Prediction
 
 [![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3110/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Status](https://img.shields.io/badge/Status-Phase%202%20Complete-success.svg)]()
+[![Journal](https://img.shields.io/badge/Target-IEEE%20JBHI-00629B.svg)](https://www.embs.org/jbhi/)
 
-MedAdhereAI is a research-grade machine learning pipeline built to **predict the risk of medication non-adherence** among patients with chronic conditions like **diabetes** and **hypertension**. Using real-world claims and refill data from a developing nation's healthcare system, the project aims to deliver interpretable, deployable, and publishable adherence prediction models.
+**Conformalized Survival Analysis for Medication Non-Adherence in Resource-Constrained Settings**
 
----
-
-## 📌 Key Objectives
-
-- 📊 Forecast whether a patient will **adhere or not** to prescribed medications
-- ⚙️ Engineer features from real claim-level refill data
-- 🌍 Focus on **chronic conditions** in resource-constrained settings
-- 🔎 Use **interpretable AI** via SHAP to understand drivers of non-adherence
-- 📝 Support reproducible publication with notebooks + scripts
+MedAdhereAI+ transforms longitudinal pharmacy claims into time-to-event survival data, enabling dynamic risk prediction of medication abandonment among diabetes/hypertension patients in Zimbabwe's healthcare system. Unlike static classification, this framework models the *temporal trajectory* of adherence behavior using multi-state survival analysis and causal inference.
 
 ---
 
-# 🧠 Current Progress (**Complete**)
+## 🎯 Research Innovation
 
-## ✅ Phase 1: Exploratory Data Analysis
-- Cleaned and loaded raw diabetes adherence dataset
-- Created binary adherence target using domain threshold (≥ 8)
-- Converted date columns to datetime for time-based feature creation
-- Engineered temporal features: time between service, assess, and refill dates
-- Computed refill gaps per patient and visualized refill behavior trends
-
-## ✅ Phase 2: Feature Engineering
-- Aggregated refill behavior features per patient:
-  - `avg_refill_gap`, `max_refill_gap`, `total_visits`
-- Merged most recent binary adherence label (`ADHERENT_BINARY`) per patient
-- Enriched dataset with demographic features: `GENDER` and `AGE`
-- Handled missing values:
-  - Refill gaps filled with 0.0 for single-visit patients
-  - Dropped intermediate date fields after transformation
-- Exported cleaned dataset as `.csv` and `.pkl` for modeling
-
-## ✅ Phase 3: Model Building & Evaluation
-- Trained baseline models:
-  - **Logistic Regression** (ROC AUC: 0.82)
-  - **Random Forest** (ROC AUC: 0.77)
-- Performed evaluation with accuracy, F1-score, and ROC AUC
-- Validated model stability using 5-fold cross-validation
-- Assessed probability calibration via Brier score and calibration curve
-- Applied SHAP for local and global explainability
-- Exported trained models for deployment (`.pkl` format)
-
-## ✅ Phase 4: Visualization, Public Health Framing, and Real-World Deployment
-- All visualizations (SHAP plots, feature importance, calibration curve) completed
-- Public health impact framing and interpretation added
-- Ready for research publication, deployment, and stakeholder engagement
-
-🎉 **All project phases are complete as per the attached documentation and deliverables.**
+- **Time-to-Event Framing**: Converts refill gaps into censored survival data (gap &gt; 30 days = event)
+- **Multi-State Modeling**: Captures transitions Adherent (0) → Vulnerable (1) → Abandoned (2)
+- **Causal Inference**: Propensity score weighting to estimate insurance tier effects on adherence
+- **LMIC Context**: Engineered for developing healthcare systems (Cimas Medical Aid Society, Zimbabwe)
 
 ---
 
-## 📁 Project Structure
+## ✅ Current Progress
+
+### Phase 1: Time-to-Event Data Restructuring (Complete)
+Restructured 4,095 pharmacy claims into patient-level survival datasets:
+
+- **Survival Outcome**: `TIME_TO_NONADHERENCE` (days until gap &gt; 30 days)
+- **Censoring**: Administrative (study end) vs. Event (observed non-adherence)
+- **PDC Calculation**: Proportion of Days Covered using actual days supply extraction
+- **Kaplan-Meier Analysis**: Overall survival curves and stratification by insurance tier
+- **Outputs**: 
+  - `phase1_survival_data.csv` (patient-level, aggregated)
+  - `phase1_time_varying.csv` (long-format, interval-level)
+
+**Key Stats:**
+- Total Patients: ~2,000+ (unique members)
+- Event Rate: ~22% non-adherence (gap &gt; 30 days)
+- Median Survival: Time to first 30-day gap
+- Study Period: Multi-year longitudinal tracking
+
+### Phase 2: Causal Multi-State Feature Engineering (Complete)
+Transformed survival data into analysis-ready features for Multi-State Cox models:
+
+#### Causal Inference Layer
+- **Propensity Scoring**: Random Forest estimation of P(Premium Insurance | Demographics)
+- **IPW Weights**: Inverse Probability Weights (truncated at 10) for treatment effect estimation
+- **Confounding Control**: Age, Gender, SES proxies (mining sector, corporate coverage), treatment intensity
+- **Covariate Balance**: Standardized Mean Differences (SMD) checking post-weighting
+
+#### Temporal Sequence Features (from REFILL_GAPS JSON)
+- `trajectory_slope`: Linear trend of gaps over time (deterioration detection)
+- `gap_volatility_cv`: Coefficient of variation (erratic vs. consistent behavior)
+- `early_warning_score`: Acceleration detection (3 consecutive increasing gaps)
+- `resilience_ratio`: Recovery events (high gap followed by early refill)
+- `max_consecutive_gaps`: Persistence of non-adherence episodes
+- `acceleration_index`: Second derivative (jerk detection in adherence decay)
+
+#### Multi-State Counting Process
+- **Andersen-Gill Format**: START_TIME, STOP_TIME, STATE_FROM, STATE_TO, EVENT
+- **State Encoding**: 0 (Adherent), 1 (Vulnerable: 7-29 day gaps), 2 (Abandoned: 30+ days)
+- **Competing Risks**: Framework for treatment switches (disease progression)
+- **Time-Varying Covariates**: Cumulative gaps, visit sequences, time-interactions
+
+#### Policy & Intervention Features
+- `RISK_TIER`: Low/Moderate/High/Critical stratification
+- `INTERVENTION_URGENCY`: Immediate/Soon/Scheduled/Monitor flags
+- `DAYS_TO_ABANDONMENT_EST`: Projection of time to state 2 at current trajectory
+- `INTERVENTION_VALUE_SCORE`: Cost-effectiveness targeting (risk × vulnerability)
+
+**Output**: `phase2_engineered_features.csv` (counting process format, ready for Cox PH/DeepSurv)
+
+---
+
+## 📁 Repository Structure
 
 ```bash
 MedAdhereAI/
 ├── dataset/
-│   └── raw/                          # Real-world data (CSV files, not committed)
-├── notebooks/
-│   ├── 01_data_exploration.ipynb     # ✅ EDA + target engineering (complete)
-│   ├── 02_feature_engineering.ipynb  # ⏳ Feature aggregation (in progress)
-│   ├── 03_model_training.ipynb       # ⏳ Model building
-│   └── 04_model_explainability.ipynb # ⏳ SHAP analysis
+│   ├── raw/
+│   │   └── Diabetes Adherence Data.csv          # Original Cimas claims data
+│   └── processed/
+│       ├── phase1_survival_data.csv             # Patient-level survival outcomes
+│       ├── phase1_time_varying.csv              # Long-format intervals
+│       └── phase2_engineered_features.csv       # Final counting process data
+├── plots/
+│   └── phase1_survival_analysis.png             # KM curves, PDC distributions
 ├── scripts/
-│   ├── data_cleaning.py              # Placeholder for modular code
-│   ├── feature_engineering.py
-│   ├── model_utils.py
-│   └── shap_explainer.py
-├── reports/
-│   └── figures/                      # Output graphs, charts
-├── requirements.txt                 # Python packages
-├── .gitignore
-├── README.md                        # This file
-└── LICENSE                          # MIT License
+│   ├── phase1.py.                               # Date parsing utilities
+│   └── phase2_feature_engineering.py                                 # JSON parsing helpers
+├── requirements.txt                             # Dependencies (pandas, sklearn, scipy)
+└── README.md                                    # This file
+
 ```
 
----
+## 🛠️ Technical Stack
 
-## 🛠️ Tech Stack
-
-- Python 3.11
-- Pandas, NumPy
-- scikit-learn, XGBoost
-- SHAP
-- Jupyter Notebook
+- **Python 3.11**
+- **Survival Analysis**: `scipy`, `lifelines` (Phase 3), custom KM estimators
+- **Causal Inference**: `sklearn` (Random Forest propensity), IPW implementation
+- **Data Processing**: `pandas` (time-series operations), `numpy`, `ast` (JSON parsing)
+- **Visualization**: `matplotlib`, `seaborn` (IEEE publication style)
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Quick Start
 
 ```bash
-# 1. Clone the repo
-git clone https://github.com/mathachew7/MedAdhereAI.git
+# Clone repository
+git clone https://github.com/mathachew7/MedAdhereAI.git 
 cd MedAdhereAI
 
-# 2. Create & activate virtual environment
+# Setup environment
 python3.11 -m venv .venv
 source .venv/bin/activate
-
-# 3. Install dependencies
-pip install --upgrade pip
 pip install -r requirements.txt
 
-# 4. Launch notebooks
-jupyter notebook
-```
+# Run Phase 1: Time-to-Event Conversion
+python notebooks/01_time_to_event_restructuring.py
+# Outputs: phase1_survival_data.csv, phase1_time_varying.csv, KM curves
+
+# Run Phase 2: Feature Engineering
+python notebooks/02_causal_multistate_features.py
+# Outputs: phase2_engineered_features.csv (ready for modeling)
+
+# 📊 Key Outputs
+
+## Phase 1 Deliverables
+- **Survival Dataset**: Patient-level records with  
+  `TIME_TO_NONADHERENCE`, `EVENT_OCCURRED`, `PDC_ESTIMATE`
+- **Kaplan–Meier Curves**:  
+  Overall survival probability + stratification by insurance tier
+- **Time-Varying Format**:  
+  Interval-level data for Andersen–Gill counting process models
+
+## Phase 2 Deliverables
+- **Propensity Scores**:  
+  Probability of premium insurance assignment (Random Forest)
+- **IP Weights**:  
+  Stabilized inverse probability weights (mean ≈ 1.0, max truncated at 10)
+- **State Transitions**:  
+  Counting process data with `STATE_FROM` / `STATE_TO` (0 → 1 → 2)
+- **Risk Stratification**:  
+  Categorized risk tiers with intervention urgency flags
 
 ---
 
-## 📊 Sample Outputs
+## Feature Categories
 
-- **ADHERENT_BINARY** label (78% adherent / 22% non-adherent)
-- Logistic Regression AUC: **0.82** | Random Forest AUC: **0.77**
-- Brier Score: **0.1749** (well-calibrated)
-- SHAP summary: `total_visits`, `AGE`, `refill_gap` as top predictors
-- Logistic Regression Coefficients: Bar plot
-- Random Forest Feature Importance: Bar plot
-- SHAP Local Explanations: Individual-level interpretability
-
-All outputs, visuals, and impact framing have been generated and included in the documentation.
+| Category   | Features                                                                 | Purpose                           |
+|------------|---------------------------------------------------------------------------|-----------------------------------|
+| Causal     | `PROPENSITY_SCORE`, `IP_WEIGHT_TRUNCATED`, `TREATMENT_PREMIUM`            | Insurance effect estimation       |
+| Temporal   | `trajectory_slope`, `gap_volatility_cv`, `early_warning_score`            | Dynamic behavior patterns         |
+| Clinical   | `TREATMENT_INTENSITY`, `DRUG_INSULIN`, `DRUG_METFORMIN`                   | Competing risk adjustment         |
+| Policy     | `RISK_TIER`, `INTERVENTION_URGENCY`, `DAYS_TO_ABANDONMENT_EST`            | Clinical decision support         |
 
 ---
 
-## 💡 Public Health Impact
+# 🔬 Methodology Notes
 
-Medication non-adherence contributes to over **$300 billion** in preventable U.S. healthcare costs annually.  
-This project provides an interpretable system to **flag patients at risk** of skipping essential medications using refill behavior and minimal demographic data.
+## Gap Calculation (Clinical Standard)
 
-This supports:
-- Early risk stratification
-- Targeted outreach and follow-ups
-- Clinically explainable, data-driven care optimization
+```python
+GAP = ACTUAL_REFILL_DATE - EXPECTED_END_DATE
+where EXPECTED_END_DATE = SERVICE_DATE + DAYS_SUPPLY
+## Event Definition
+- **Non-persistence Event**:  
+  `GAP > 30 days` (clinical threshold for non-persistence)
 
----
+## Censoring
+- **Administrative Censoring**:  
+  Patients with no 30-day gap by study end
 
-## 📄 License
-
-This project is licensed under the [MIT License](LICENSE).
-
----
-
-## 🙌 Credits
-
-- Dataset by researchers on [Mendeley Data](https://data.mendeley.com/datasets/zkp7sbbx64/2)
-- Built by **Subash Yadav** for real-world predictive health research
+## PDC (Proportion of Days Covered)
+- **Definition**:  
+  `PDC = Total Days Supply / Observation Period`
 
 ---
 
-## 💬 Contact
+## State Transition Model
 
-For collab or publication inquiries:  
-📧 subashyadav7@outlook.com  
-🔗 [LinkedIn](https://www.linkedin.com/in/mathachew7)
+- **State 0 (Adherent)**:  
+  Gaps ≤ 7 days (grace period)
+
+- **State 1 (Vulnerable)**:  
+  Gaps 7–29 days (at-risk, intervention window)
+
+- **State 2 (Abandoned)**:  
+  Gaps ≥ 30 days (absorbing state, event occurred)
+
+---
+
+## Causal Identification Strategy
+
+Uses insurance tier (Basic vs. Premium) as a natural experiment:
+
+- **Treatment**:  
+  `PRIVATE_HOSPITAL_PLUS` (high generosity) vs. standard tiers
+
+- **Confounders**:  
+  Age, gender, employment sector (mining vs. individual), treatment intensity
+
+- **Identification**:  
+  Selection on observables via inverse probability weighting (IPW)
+
+---
+
+## 📄 Next Steps (Phase 3 & 4)
+
+### Phase 3
+- Multi-State Cox Proportional Hazards modeling (Andersen–Gill)
+- DeepSurv benchmarking
+
+### Phase 4
+- Conformal prediction intervals
+- SHAP explainability
+- Clinical deployment framework
+
+---
+
+## 🙌 Attribution
+
+- **Data**:  
+  Cimas Medical Aid Society, Zimbabwe  
+  (Diabetes / Hypertension claims)
+
+- **Methodology**:  
+  IEEE Journal of Biomedical and Health Informatics (JBHI) standards
+
+- **Author**:  
+  Subash Yadav (subashyadav7@outlook.com)
+
+- **License**: MIT
