@@ -122,6 +122,7 @@ python notebooks/01_time_to_event_restructuring.py
 # Run Phase 2: Feature Engineering
 python notebooks/02_causal_multistate_features.py
 # Outputs: phase2_engineered_features.csv (ready for modeling)
+```
 
 # 📊 Key Outputs
 
@@ -166,7 +167,7 @@ where EXPECTED_END_DATE = SERVICE_DATE + DAYS_SUPPLY
 ## Event Definition
 - **Non-persistence Event**:  
   `GAP > 30 days` (clinical threshold for non-persistence)
-
+```
 ## Censoring
 - **Administrative Censoring**:  
   Patients with no 30-day gap by study end
